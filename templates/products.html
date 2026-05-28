@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ArogyaMart - Products</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="navbar">
+    <div class="navbar-brand">🛒 ArogyaMart</div>
+    <div class="navbar-links">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        {% if session.get('user_id') %}
+            <a href="/cart">🛒 Cart</a>
+        {% endif %}
+        {% if session.get('role') == 'admin' %}
+            <a href="/admin">Admin</a>
+        {% endif %}
+        {% if session.get('user_id') %}
+            <span class="nav-user">Hi, {{ session['username'] }}</span>
+            <a href="/logout" class="nav-logout">Logout</a>
+        {% else %}
+            <a href="/login">Login</a>
+            <a href="/register">Register</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<h1 class="page-title">ArogyaMart Products</h1>
+
+<div class="search-box">
+    <form method="GET" action="/products">
+        <input type="text" name="search"
+               placeholder="Search grocery products..."
+               value="{{ request.args.get('search', '') }}">
+        <button type="submit">Search</button>
+    </form>
+</div>
+
+<div class="products">
+    {% for product in products %}
+    <div class="card">
+
+        <!-- Product Image from S3 -->
+        {% if product[5] %}
+            <img src="{{ product[5] }}"
+                 alt="{{ product[1] }}"
+                 class="card-img">
+        {% else %}
+            <div class="card-img-placeholder">🛒</div>
+        {% endif %}
+
+        <div class="card-category">
+            {{ product[4] if product[4] else 'Grocery' }}
+        </div>
+        <h2 class="card-name">{{ product[1] }}</h2>
+        <p class="card-desc">{{ product[3] }}</p>
+        <h3 class="card-price">₹ {{ product[2] }}</h3>
+
+        {% if session.get('user_id') %}
+            <a href="/add_to_cart/{{ product[0] }}">
+                <button class="btn-cart">Add to Cart</button>
+            </a>
+        {% else %}
+            <a href="/login">
+                <button class="btn-cart">Login to Buy</button>
+            </a>
+        {% endif %}
+
+    </div>
+    {% endfor %}
+
+    {% if not products %}
+    <div class="no-results">
+        <p>No products found. Try a different search.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div class="footer">
+    &copy; 2026 ArogyaMart. All rights reserved.
+</div>
+
+</body>
+</html>

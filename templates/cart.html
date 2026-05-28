@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ArogyaMart - My Cart</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <div class="navbar-brand">🛒 ArogyaMart</div>
+    <div class="navbar-links">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/cart">🛒 Cart
+            {% if total_items > 0 %}
+                <span class="cart-count">{{ total_items }}</span>
+            {% endif %}
+        </a>
+        {% if session.get('role') == 'admin' %}
+            <a href="/admin">Admin</a>
+        {% endif %}
+        {% if session.get('user_id') %}
+            <span class="nav-user">Hi, {{ session['username'] }}</span>
+            <a href="/logout" class="nav-logout">Logout</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<h1 class="page-title">My Cart</h1>
+
+{% if cart_items %}
+
+<!-- Cart Table -->
+<div class="cart-container">
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in cart_items %}
+            <tr>
+                <td>
+                    <strong>{{ item.product_name }}</strong>
+                    <p class="cart-desc">{{ item.description }}</p>
+                </td>
+                <td>₹ {{ item.price }}</td>
+                <td>
+                    <div class="qty-controls">
+                        <a href="/update_cart/{{ item.cart_id }}/decrease">
+                            <button class="qty-btn">−</button>
+                        </a>
+                        <span class="qty-num">{{ item.quantity }}</span>
+                        <a href="/update_cart/{{ item.cart_id }}/increase">
+                            <button class="qty-btn">+</button>
+                        </a>
+                    </div>
+                </td>
+                <td><strong>₹ {{ item.subtotal }}</strong></td>
+                <td>
+                    <a href="/remove_from_cart/{{ item.cart_id }}">
+                        <button class="btn-remove">Remove</button>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Total Section -->
+    <div class="cart-total">
+        <div class="cart-total-box">
+            <p>Total Items: <strong>{{ total_items }}</strong></p>
+            <p>Total Price: <strong style="color:#28a745; font-size:22px;">₹ {{ total_price }}</strong></p>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+                <a href="/clear_cart">
+                    <button class="btn-clear">Clear Cart</button>
+                </a>
+                <a href="/products">
+                    <button class="btn-submit">Continue Shopping</button>
+                </a>
+                <button class="btn-checkout">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+
+<!-- Empty Cart -->
+<div class="empty-cart">
+    <p>🛒 Your cart is empty!</p>
+    <a href="/products">
+        <button class="btn-submit" style="margin-top:16px;">Shop Now</button>
+    </a>
+</div>
+
+{% endif %}
+
+<div class="footer">
+    &copy; 2026 ArogyaMart. All rights reserved.
+</div>
+
+</body>
+</html>
