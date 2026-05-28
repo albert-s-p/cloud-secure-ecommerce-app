@@ -3,5 +3,5 @@ __pycache__/
 .env
 hash.py
 static/images/
-*.jpg
-*.png
+bulk_upload.py
+delete_s3.py
