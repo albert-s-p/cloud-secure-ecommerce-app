@@ -178,13 +178,17 @@ pip install -r requirements.txt
 Create `.env` file:
 
 ```env
+SECRET_KEY=your_secret_key_here
+JWT_SECRET_KEY=your_jwt_secret_here
 DB_HOST=localhost
 DB_USER=root
-DB_PASSWORD=yourpassword
+DB_PASSWORD=your_db_password_here
 DB_NAME=ecommerce_db
-
-SECRET_KEY=secret123
-JWT_SECRET_KEY=jwt-secret-key
+AWS_ACCESS_KEY=your_aws_access_key
+AWS_SECRET_KEY=your_aws_secret_key
+AWS_BUCKET=your_s3_bucket_name
+AWS_REGION=ap-south-1
+PEXELS_API_KEY=your_pexels_api_key_here
 ```
 
 ---
