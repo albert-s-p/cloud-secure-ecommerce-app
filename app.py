@@ -13,8 +13,6 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required, ge
 load_dotenv()
 
 app = Flask(__name__)
-
-# ── No fallback values — all loaded from .env ─────────────────────────
 app.secret_key = os.getenv('SECRET_KEY')
 
 # ── JWT Configuration ─────────────────────────────────────────────────
@@ -61,10 +59,7 @@ def upload_to_s3(file, filename):
             file,
             AWS_BUCKET,
             filename,
-            ExtraArgs={
-                'ACL'         : 'public-read',
-                'ContentType' : file.content_type
-            }
+            ExtraArgs={'ContentType': file.content_type}
         )
         url = f"https://{AWS_BUCKET}.s3.{AWS_REGION}.amazonaws.com/{filename}"
         return url
@@ -96,6 +91,8 @@ def login():
         username = request.form['username']
         password = request.form['password']
 
+        db  = None
+        cur = None
         try:
             db  = get_db()
             cur = db.cursor(dictionary=True, buffered=True)
@@ -106,7 +103,6 @@ def login():
                 session['user_id']  = user['id']
                 session['username'] = user['username']
                 session['role']     = user['role']
-
                 token = create_access_token(identity={
                     'user_id'  : user['id'],
                     'username' : user['username'],
@@ -114,7 +110,6 @@ def login():
                 })
                 session['jwt_token'] = token
                 flash(f"Welcome, {user['username']}!", 'success')
-
                 if user['role'] == 'admin':
                     return redirect(url_for('admin'))
                 return redirect(url_for('products'))
@@ -124,8 +119,8 @@ def login():
         except Exception as e:
             flash(f'Error: {str(e)}', 'danger')
         finally:
-            cur.close()
-            db.close()
+            if cur: cur.close()
+            if db:  db.close()
 
     return render_template('login.html')
 
@@ -151,6 +146,8 @@ def register():
 
         hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
 
+        db  = None
+        cur = None
         try:
             db  = get_db()
             cur = db.cursor(buffered=True)
@@ -176,8 +173,8 @@ def register():
         except Exception as e:
             flash(f'Error: {str(e)}', 'danger')
         finally:
-            cur.close()
-            db.close()
+            if cur: cur.close()
+            if db:  db.close()
 
     return render_template('register.html')
 
@@ -190,6 +187,8 @@ def products():
 
     search = request.args.get('search')
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -208,8 +207,8 @@ def products():
         flash(f'Error: {str(e)}', 'danger')
         all_products = []
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return render_template('products.html', products=all_products)
 
@@ -236,6 +235,8 @@ def admin():
             else:
                 flash('Image upload failed — product saved without image.', 'danger')
 
+        db  = None
+        cur = None
         try:
             db  = get_db()
             cur = db.cursor(buffered=True)
@@ -249,11 +250,13 @@ def admin():
         except Exception as e:
             flash(f'Error: {str(e)}', 'danger')
         finally:
-            cur.close()
-            db.close()
+            if cur: cur.close()
+            if db:  db.close()
 
         return redirect(url_for('admin'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(dictionary=True, buffered=True)
@@ -274,8 +277,8 @@ def admin():
         flash(f'Error: {str(e)}', 'danger')
         user_count, product_count, recent_users, all_products = 0, 0, [], []
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return render_template('admin.html',
                            user_count=user_count,
@@ -288,6 +291,8 @@ def admin():
 @jwt_required()
 def api_products():
     current_user = get_jwt_identity()
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(dictionary=True, buffered=True)
@@ -296,8 +301,8 @@ def api_products():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return jsonify({
         'user'     : current_user['username'],
@@ -313,6 +318,8 @@ def api_login():
     username = data.get('username')
     password = data.get('password')
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(dictionary=True, buffered=True)
@@ -332,8 +339,8 @@ def api_login():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
 # ── Add to Cart ───────────────────────────────────────────────────────
 @app.route('/add_to_cart/<int:product_id>')
@@ -342,6 +349,8 @@ def add_to_cart(product_id):
         flash('Please login to add to cart!', 'danger')
         return redirect(url_for('login'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -374,8 +383,8 @@ def add_to_cart(product_id):
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('products'))
 
@@ -386,6 +395,8 @@ def cart():
         flash('Please login to view cart!', 'danger')
         return redirect(url_for('login'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(dictionary=True, buffered=True)
@@ -411,8 +422,8 @@ def cart():
         flash(f'Error: {str(e)}', 'danger')
         cart_items, total_price, total_items = [], 0, 0
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return render_template('cart.html',
                            cart_items=cart_items,
@@ -425,6 +436,8 @@ def remove_from_cart(cart_id):
     if 'user_id' not in session:
         return redirect(url_for('login'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -438,8 +451,8 @@ def remove_from_cart(cart_id):
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('cart'))
 
@@ -449,6 +462,8 @@ def update_cart(cart_id, action):
     if 'user_id' not in session:
         return redirect(url_for('login'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -474,14 +489,13 @@ def update_cart(cart_id, action):
                     "UPDATE cart SET quantity = quantity - 1 WHERE id = %s AND user_id = %s",
                     (cart_id, session['user_id'])
                 )
-
         db.commit()
 
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('cart'))
 
@@ -491,6 +505,8 @@ def clear_cart():
     if 'user_id' not in session:
         return redirect(url_for('login'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -504,8 +520,8 @@ def clear_cart():
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('cart'))
 
@@ -516,6 +532,8 @@ def delete_product(product_id):
         flash('Access denied! Admins only.', 'danger')
         return redirect(url_for('home'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -527,8 +545,8 @@ def delete_product(product_id):
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('admin'))
 
@@ -539,6 +557,8 @@ def edit_product(product_id):
         flash('Access denied! Admins only.', 'danger')
         return redirect(url_for('home'))
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(dictionary=True, buffered=True)
@@ -553,8 +573,8 @@ def edit_product(product_id):
         flash(f'Error: {str(e)}', 'danger')
         return redirect(url_for('admin'))
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return render_template('edit_product.html', product=product)
 
@@ -579,6 +599,8 @@ def update_product(product_id):
             image_url = new_url
             flash('Image updated in S3!', 'info')
 
+    db  = None
+    cur = None
     try:
         db  = get_db()
         cur = db.cursor(buffered=True)
@@ -597,10 +619,10 @@ def update_product(product_id):
     except Exception as e:
         flash(f'Error: {str(e)}', 'danger')
     finally:
-        cur.close()
-        db.close()
+        if cur: cur.close()
+        if db:  db.close()
 
     return redirect(url_for('admin'))
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)
